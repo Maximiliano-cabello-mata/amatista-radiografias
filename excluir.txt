@@ -1,1 +1,4 @@
 jacaranda_tree  # excluido en el piloto de Poly Haven (decisión del 2026-11-26)
+fir_tree_01  # 275 MB con texturas 1k (tope 150 MB)
+pine_tree_01  # 627 MB
+pine_sapling_medium  # 224 MB

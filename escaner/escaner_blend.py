@@ -237,6 +237,8 @@ def _miniaturas(carpeta, caja, triangulos_evaluados=0):
     r.resolution_x = r.resolution_y = TAMANO_MINIATURA
     r.resolution_percentage = 100
     r.film_transparent = True
+    if hasattr(r.image_settings, "media_type"):
+        r.image_settings.media_type = "IMAGE"   # 5.x: si el .blend se guardó con salida de video, PNG no existe
     r.image_settings.file_format = "PNG"
     salida = []
     sombreado = escena.display.shading
