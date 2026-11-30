@@ -60,7 +60,7 @@ def planear(partes: int, limite: int) -> None:
     partes = max(1, min(partes, len(pendientes) or 1))
     grupos = [pendientes[i::partes] for i in range(partes)]
     matriz = {"include": [{"parte": i, "ids": ",".join(g)} for i, g in enumerate(grupos) if g]}
-    print(json.dumps(matriz))
+    print(json.dumps(matriz, separators=(",", ":")))   # compacto: sin ": " que YAML confunda
     print(f"pendientes={len(pendientes)} partes={len(matriz['include'])}", file=sys.stderr)
 
 

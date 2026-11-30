@@ -31,7 +31,7 @@ jobs:
 
   radiografiar:
     needs: planear
-    if: ${{ needs.planear.outputs.matriz != '' && needs.planear.outputs.matriz != '{"include": []}' }}
+    if: needs.planear.outputs.matriz != '' && needs.planear.outputs.matriz != '{"include":[]}'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
