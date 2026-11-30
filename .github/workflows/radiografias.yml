@@ -1,0 +1,78 @@
+name: Radiografías Poly Haven
+
+# Escanea modelos CC0 de Poly Haven con Blender 5.3 headless en paralelo y publica las fichas como artefactos.
+on:
+  workflow_dispatch:
+    inputs:
+      partes:
+        description: "Trabajos en paralelo (máx. 20)"
+        default: "4"
+      limite:
+        description: "Máximo de modelos pendientes a procesar (0 = todos)"
+        default: "8"
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_URL: https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+
+jobs:
+  planear:
+    runs-on: ubuntu-24.04
+    outputs:
+      matriz: ${{ steps.plan.outputs.matriz }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: |
+          matriz=$(python3 escaner/ejecutar_lote.py planear --partes "${{ inputs.partes }}" --limite "${{ inputs.limite }}")
+          echo "matriz=$matriz" >> "$GITHUB_OUTPUT"
+
+  radiografiar:
+    needs: planear
+    if: ${{ needs.planear.outputs.matriz != '' && needs.planear.outputs.matriz != '{"include": []}' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.planear.outputs.matriz) }}
+    env:
+      PARTE: ${{ matrix.parte }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bibliotecas para Blender headless (render por software con Mesa)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libglx-mesa0 libgl1-mesa-dri libxkbcommon0 \
+            libsm6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon-x11-0 xvfb >/dev/null
+
+      - name: Caché de Blender 5.3
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-5.3.0-linux-x64
+
+      - name: Descargar Blender 5.3
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/blender
+          curl -sSL "$BLENDER_URL" | tar -xJ -C ~/blender --strip-components=1
+          ~/blender/blender --version | head -1
+
+      - name: Radiografiar la parte ${{ matrix.parte }}
+        run: |
+          mkdir -p salida
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            python3 escaner/ejecutar_lote.py lote --ids "${{ matrix.ids }}" --blender ~/blender/blender --salida salida
+
+      - name: Publicar fichas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: radiografias-parte-${{ matrix.parte }}
+          path: salida/
+          retention-days: 30
