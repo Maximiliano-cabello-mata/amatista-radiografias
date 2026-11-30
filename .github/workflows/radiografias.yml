@@ -29,8 +29,26 @@ jobs:
           matriz=$(python3 escaner/ejecutar_lote.py planear --partes "${{ inputs.partes }}" --limite "${{ inputs.limite }}")
           echo "matriz=$matriz" >> "$GITHUB_OUTPUT"
 
+  blender:
+    # Una sola descarga por versión: si los 20 trabajos bajan Blender a la vez, el servidor responde con error.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Caché de Blender 5.3
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-5.3.0-linux-x64
+      - name: Descargar Blender 5.3 (con reintentos)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/blender
+          curl -fSL --retry 5 --retry-delay 10 --retry-all-errors -A "Amatista-Radiografias/1.0" -o /tmp/blender.tar.xz "$BLENDER_URL"
+          tar -xJf /tmp/blender.tar.xz -C ~/blender --strip-components=1
+          ~/blender/blender --version | head -1
+
   radiografiar:
-    needs: planear
+    needs: [planear, blender]
     if: needs.planear.outputs.matriz != '' && needs.planear.outputs.matriz != '{"include":[]}'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -49,19 +67,12 @@ jobs:
           sudo apt-get install -y -qq libegl1 libgl1 libglx-mesa0 libgl1-mesa-dri libxkbcommon0 \
             libsm6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon-x11-0 xvfb >/dev/null
 
-      - name: Caché de Blender 5.3
-        id: cache
-        uses: actions/cache@v4
+      - name: Blender 5.3 desde la caché
+        uses: actions/cache/restore@v4
         with:
           path: ~/blender
           key: blender-5.3.0-linux-x64
-
-      - name: Descargar Blender 5.3
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/blender
-          curl -sSL "$BLENDER_URL" | tar -xJ -C ~/blender --strip-components=1
-          ~/blender/blender --version | head -1
+          fail-on-cache-miss: true
 
       - name: Radiografiar la parte ${{ matrix.parte }}
         run: |
