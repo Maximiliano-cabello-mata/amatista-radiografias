@@ -54,3 +54,10 @@ throw_pillows_01
 wine_bottles_01
 wooden_stool_02
 wooden_table_02
+island_tree_01
+tree_small_02
+fir_sapling_medium
+marble_bust_01
+boulder_01
+island_tree_02
+book_encyclopedia_set_01
